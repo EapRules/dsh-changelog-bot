@@ -1,0 +1,20 @@
+{
+	"name": "dsh-changelog-bot",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"preview": "bun run src/main.ts --last 3",
+		"start": "bun run src/main.ts",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@anthropic-ai/sdk": "^1.13.0",
+		"@xdevplatform/xdk": "^0.7.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.4.5",
+		"typescript": "^7.0.2"
+	}
+}

@@ -1,0 +1,62 @@
+name: DSH Changelog
+
+on:
+  schedule:
+    # Every five minutes, the shortest interval GitHub allows.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      check:
+        description: "Only test the connection to the publisher; post nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dsh-changelog
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install deps
+        run: bun install --frozen-lockfile
+
+      - name: Post pending releases
+        run: bun run src/main.ts ${{ inputs.check && '--check' || '--post' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DSH_MODEL: ${{ vars.DSH_MODEL }}
+          DSH_PUBLISHER: ${{ vars.DSH_PUBLISHER }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+
+      # Runs even if a later post failed, so a published release is never posted twice.
+      - name: Commit state
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- .state)" ]; then
+            echo "State unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .state
+          git commit -m "chore(state): record posted releases"
+          git push
